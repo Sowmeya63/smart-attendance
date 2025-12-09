@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Smart Attendance System</title>
+</head>
+<body>
+<h2>Smart Attendance System</h2>
+
+<video id="video" width="100%" height="400" autoplay></video><br>
+<button onclick="capture()">Capture & Mark Attendance</button>
+<h3 id="status"></h3>
+<a href="/report">View Attendance Report</a>
+
+<script>
+const video = document.getElementById("video");
+const status = document.getElementById("status");
+
+// Open camera
+navigator.mediaDevices.getUserMedia({ video: true }).then(stream => {
+    video.srcObject = stream;
+});
+
+function capture() {
+    let canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext("2d").drawImage(video, 0, 0);
+
+    canvas.toBlob(blob => {
+        let formData = new FormData();
+        formData.append("image", blob, "capture.jpg");
+
+        fetch("/upload", {
+            method: "POST",
+            body: formData
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.recognized.length > 0) {
+                status.innerHTML = "Present: " + data.recognized.join(", ");
+            } else {
+                status.innerHTML = "No face recognized!";
+            }
+        });
+    });
+}
+</script>
+
+</body>
+</html>

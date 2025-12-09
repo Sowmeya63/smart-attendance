@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard - Smart Attendance</title>
+
+    <!-- Main CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #6a11cb, #2575fc);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            color: #333;
+            margin: 0;
+        }
+
+        .dashboard-container {
+            width: 420px;
+            background: #fff;
+            padding: 25px 30px;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0px 0px 20px rgba(0,0,0,0.25);
+        }
+
+        input[type="file"] {
+            padding: 8px;
+            border-radius: 6px;
+            width: 100%;
+            border: 1px solid #ccc;
+        }
+
+        button {
+            margin-top: 10px;
+            padding: 10px 20px;
+            background-color: #0066ff;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            font-size: 15px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #004bcc;
+        }
+
+        h3 {
+            margin-top: 18px;
+        }
+
+        .links a {
+            text-decoration: none;
+            color: #0066ff;
+            font-weight: bold;
+        }
+
+        .links a:hover {
+            text-decoration: underline;
+        }
+
+        #status {
+            font-size: 17px;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="dashboard-container">
+    <h2>Welcome, {{ session['user'] }}</h2>
+
+    <p>Select a photo to mark attendance:</p>
+
+    <input type="file" id="uploadPhoto" accept="image/*"><br><br>
+    <button onclick="uploadFile()">Mark Attendance</button>
+
+    <h3 id="status"></h3>
+
+    <div class="links">
+        <a href="/report">📄 View Report</a> |
+        <a href="/logout">🚪 Logout</a>
+    </div>
+</div>
+
+<script>
+const status = document.getElementById("status");
+
+function uploadFile() {
+    const fileInput = document.getElementById("uploadPhoto");
+    if (!fileInput.files.length) {
+        alert("Please choose an image to upload.");
+        return;
+    }
+
+    let formData = new FormData();
+    formData.append("image", fileInput.files[0]);
+
+    status.innerHTML = "<span style='color:blue;'>Processing...</span>";
+
+    fetch("/upload", { method: "POST", body: formData })
+    .then(res => res.json())
+    .then(data => {
+        console.log("Response:", data);
+
+        let message = "";
+
+        if (data.recognized && data.recognized.length > 0) {
+            message += `<p style="color:green">Present ✔️: ${data.recognized.join(", ")}</p>`;
+        }
+
+        if (data.absent && data.absent.length > 0) {
+            message += `<p style="color:red">Absent ❌: ${data.absent.join(", ")}</p>`;
+        }
+
+        if (!data.recognized || data.recognized.length === 0) {
+            message = `<p style="color:red;">No face recognized!</p>`;
+        }
+
+        status.innerHTML = message;
+    })
+    .catch(err => {
+        console.error(err);
+        status.innerHTML = "<span style='color:red;'>Error processing image!</span>";
+    });
+}
+</script>
+
+</body>
+</html>
